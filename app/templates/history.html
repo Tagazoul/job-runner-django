@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load tz %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Job Execution History</h2>
+    
+    <!-- Filter Form -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" action="{% url 'job_history' %}">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="form-group">
+                            <label for="job_name">Filter by Job Name:</label>
+                            <input type="text" class="form-control" id="job_name" name="job_name" value="{{ job_name_filter }}" placeholder="Enter job name...">
+                        </div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary mr-2">Filter</button>
+                        <a href="{% url 'job_history' %}" class="btn btn-secondary">Clear</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead class="thead-dark">
+                <tr>
+                    <th>Job Name</th>
+                    <th>Server</th>
+                    <th>Status</th>
+                    <th>Triggered By</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Output</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exec in page_obj.object_list %}
+                <tr>
+                    <td>{{ exec.job.name }}</td>
+                    <td>{{ exec.job.server }}</td>
+                    <td>
+                        {% if exec.status == 'SUCCESS' %}
+                            <span class="badge badge-success">Success</span>
+                        {% elif exec.status == 'FAILED' %}
+                            <span class="badge badge-danger">Failed</span>
+                        {% else %}
+                            <span class="badge badge-warning">Running</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ exec.user.username|default:"Scheduled" }}</td>
+                    <td>{{ exec.timestamp_start|localtime }}</td>
+                    <td>{{ exec.timestamp_end|localtime|default:"N/A" }}</td>
+                    <td>
+                        {% if exec.output %}
+                            <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#outputModal-{{ exec.id }}">View Output</button>
+                            
+                            <!-- Modal -->
+                            <div class="modal fade" id="outputModal-{{ exec.id }}" tabindex="-1" role="dialog" aria-labelledby="outputModalLabel" aria-hidden="true">
+                                <div class="modal-dialog modal-lg" role="document">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="outputModalLabel">{{ exec.job.name }} - Output</h5>
+                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <pre class="bg-dark text-light p-3 rounded" style="max-height: 400px; overflow-y: auto;">{{ exec.output }}</pre>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <span class="text-muted">No output</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center">No job execution history found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination Controls -->
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if job_name_filter %}&job_name={{ job_name_filter }}{% endif %}" aria-label="First">
+                        <span aria-hidden="true">&laquo;&laquo;</span>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if job_name_filter %}&job_name={{ job_name_filter }}{% endif %}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}{% if job_name_filter %}&job_name={{ job_name_filter }}{% endif %}">{{ num }}</a></li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if job_name_filter %}&job_name={{ job_name_filter }}{% endif %}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if job_name_filter %}&job_name={{ job_name_filter }}{% endif %}" aria-label="Last">
+                        <span aria-hidden="true">&raquo;&raquo;</span>
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    
+    <div class="mt-4">
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+db.sqlite3
+.dockerignore
+datadb/
+db/
+config_files/*
+static/

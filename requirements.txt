@@ -1,0 +1,7 @@
+django
+paramiko
+gunicorn
+celery
+redis
+django-celery-beat
+psycopg2
