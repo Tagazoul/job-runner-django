@@ -69,14 +69,25 @@ Jobs are configured in JSON format in the `jobs.json` file located in the `confi
 Example job configuration:
 
 ```json
-[
-  {
-    "name": "Example Job",
+{
+  "run_sales_report": {
+    "server": "win-server-01.local",
+    "ssh_user": "svc_job_runner",
+    "ssh_key_path": "/ssh_keys/id_rsa",
     "command": "echo 'Hello World'",
-    "schedule": "*/5 * * * *",
-    "remote_host": "example.com"
+    "schedule": {
+      "interval": {
+        "seconds": 3600
+      }
+    }
+  },
+  "clear_temp_files": {
+    "server": "win-server-01.local",
+    "ssh_user": "svc_job_runner",
+    "ssh_key_path": "/ssh_keys/id_rsa",
+    "command": "Remove-Item -Path C:\\Windows\\Temp\\* -Recurse -Force"
   }
-]
+}
 ```
 
 
